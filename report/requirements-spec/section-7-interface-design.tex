@@ -1,0 +1,760 @@
+% Phần VII - Thiết kế giao diện.
+% Chèn vào file báo cáo chính bằng:
+% \newpage
+% \input{section-7-interface-design}
+
+\setcounter{section}{6}
+
+\providecommand{\tablesetup}{\scriptsize\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.2}}
+\providecommand{\code}[1]{{\ttfamily\seqsplit{#1}}}
+\providecommand{\uiscreenshot}[2]{%
+\begin{center}
+\IfFileExists{#1}{%
+    \includegraphics[width=0.92\textwidth,height=0.55\textheight,keepaspectratio]{#1}%
+}{%
+    \fbox{%
+        \parbox[c][0.28\textheight][c]{0.88\textwidth}{%
+            \centering
+            Chưa có ảnh giao diện: \texttt{\detokenize{#1}}\\[4pt]
+            #2%
+        }%
+    }%
+}%
+\end{center}
+}
+
+\section{Thiết kế giao diện}
+
+\subsection{Định hướng thiết kế giao diện}
+
+Giao diện hệ thống được thiết kế theo hướng ứng dụng quản trị dành cho giáo viên dạy lập
+trình thi đấu. Các màn hình ưu tiên khả năng thao tác nhanh, đọc dữ liệu rõ ràng và giảm số
+bước khi giáo viên cần theo dõi học sinh, lớp học, buổi học, tài chính và các tích hợp bên
+ngoài như Discord, Codeforces.
+
+Các nguyên tắc thiết kế chính:
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Điều hướng theo vai trò:} Giáo viên truy cập các phân hệ Dashboard, Học sinh,
+Lớp học, Buổi học, Tài chính và Cài đặt. Quản trị viên chỉ truy cập phân hệ Quản trị tài
+khoản.
+\item \textbf{Bố cục quản trị nhất quán:} Các màn hình sau đăng nhập dùng sidebar cố định,
+vùng nội dung chính bên phải, tiêu đề màn hình ở đầu trang và các hành động chính đặt ở
+góc phải.
+\item \textbf{Dữ liệu dạng bảng và thẻ tổng quan:} Những nghiệp vụ cần đối chiếu như học
+sinh, giao dịch, điểm danh, công nợ và standing Codeforces được trình bày bằng bảng. Các
+chỉ số tổng hợp được trình bày bằng thẻ để giáo viên nắm tình hình nhanh.
+\item \textbf{Thao tác nhập liệu qua modal:} Những thao tác thêm/sửa như tạo học sinh, tạo
+lớp, tạo buổi học, ghi nhận giao dịch, gắn Discord hoặc gắn Gym được thực hiện trong modal
+để người dùng không bị rời khỏi ngữ cảnh hiện tại.
+\item \textbf{Phản hồi trạng thái rõ ràng:} Giao diện có trạng thái đang tải, thông báo lỗi,
+thông báo thành công, trạng thái dữ liệu rỗng và xác nhận trước các thao tác có ảnh hưởng
+lớn như cho nghỉ học, hủy buổi học, gỡ Gym hoặc gỡ Discord.
+\end{itemize}
+
+\subsection{Danh sách các màn hình}
+
+\begin{longtable}{|C{0.7cm}|L{3.2cm}|L{2.7cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Màn hình} & \textbf{Loại màn hình} & \textbf{Chức năng} \\
+\hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Màn hình} & \textbf{Loại màn hình} & \textbf{Chức năng} \\
+\hline
+\endhead
+1 & Đăng nhập & Xác thực & Cho phép giáo viên hoặc quản trị viên đăng nhập bằng email và mật khẩu. \\
+\hline
+2 & Dashboard & Tổng quan & Hiển thị các chỉ số vận hành: học sinh đang học, lớp đang mở, tổng công nợ, doanh thu tháng, học sinh nợ nhiều và lớp đang mở. \\
+\hline
+3 & Quản lý học sinh & Danh sách nghiệp vụ & Quản lý hồ sơ học sinh, trạng thái học tập, lớp đang học, số dư, Codeforces handle và Discord identity. \\
+\hline
+4 & Chi tiết học sinh & Chi tiết nghiệp vụ & Xem hồ sơ học tập, tiến độ Codeforces, giao dịch, khoản phí và số dư của từng học sinh. \\
+\hline
+5 & Quản lý lớp học & Danh sách nghiệp vụ & Quản lý lớp đang mở/lớp đã đóng, học phí, lịch học, Discord guild và gửi thông báo nhóm. \\
+\hline
+6 & Chi tiết lớp học & Chi tiết nghiệp vụ & Xem thông tin lớp, lịch học, danh sách học sinh, Discord channel, Codeforces Gym và đường dẫn standing. \\
+\hline
+7 & Quản lý buổi học & Danh sách nghiệp vụ & Theo dõi buổi học, lọc theo trạng thái/ngày học và tạo buổi học thủ công. \\
+\hline
+8 & Chi tiết buổi học & Nghiệp vụ điểm danh & Cập nhật trạng thái điểm danh, ghi chú từng học sinh và chốt/hủy buổi học. \\
+\hline
+9 & Tài chính & Danh sách nghiệp vụ & Ghi nhận giao dịch thu tiền/hoàn tiền, tìm kiếm giao dịch và theo dõi số dư học sinh. \\
+\hline
+10 & Báo cáo tài chính & Báo cáo & Thống kê tổng tiền thu, hoàn tiền, phí phát sinh, doanh thu ròng/dự kiến và danh sách học sinh đang nợ. \\
+\hline
+11 & Cài đặt & Cấu hình cá nhân & Cập nhật hồ sơ giáo viên, mật khẩu, Codeforces credential và liên kết Discord. \\
+\hline
+12 & Quản trị tài khoản & Quản trị hệ thống & Cho phép quản trị viên quản lý tài khoản giáo viên, đặt lại mật khẩu và cấu hình Discord bot dùng chung. \\
+\hline
+13 & Bảng xếp hạng Codeforces Gym & Báo cáo học tập & Hiển thị ma trận kết quả học sinh theo từng bài trong một Codeforces Gym đã gắn với lớp. \\
+\hline
+\end{longtable}
+
+\subsection{Mô tả các màn hình}
+
+\subsubsection{Đăng nhập}
+
+\paragraph{a) Giao diện}
+
+\uiscreenshot{figures/ui/login.png}{Màn hình Đăng nhập}
+
+\paragraph{b) Mô tả các đối tượng trên màn hình}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|L{2.2cm}|L{2.8cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Tên} & \textbf{Kiểu} & \textbf{Ràng buộc} & \textbf{Chức năng} \\
+\hline
+1 & Email & Textbox & Bắt buộc nhập, đúng định dạng email & Nhập email đăng nhập của tài khoản giáo viên hoặc quản trị viên. \\
+\hline
+2 & Mật khẩu & Password textbox & Bắt buộc nhập & Nhập mật khẩu, nội dung được che trên giao diện. \\
+\hline
+3 & Nút đăng nhập & Button & Không & Gửi thông tin đăng nhập để hệ thống xác thực. \\
+\hline
+4 & Thông báo lỗi & Alert/Label & Chỉ hiển thị khi có lỗi & Hiển thị lỗi thiếu thông tin, sai tài khoản, sai mật khẩu hoặc tài khoản bị vô hiệu hóa. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{c) Danh sách biến cố và xử lý}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{5.1cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Biến cố} & \textbf{Xử lý} \\
+\hline
+1 & Người dùng nhấn đăng nhập khi thiếu email hoặc mật khẩu & Hệ thống kiểm tra dữ liệu nhập và hiển thị thông báo yêu cầu nhập đầy đủ thông tin. \\
+\hline
+2 & Người dùng nhập sai email hoặc mật khẩu & Hệ thống không tạo phiên đăng nhập và hiển thị thông báo đăng nhập thất bại. \\
+\hline
+3 & Tài khoản hợp lệ và đang hoạt động & Hệ thống lưu access token, lưu thông tin người dùng và điều hướng theo vai trò. Giáo viên vào Dashboard, quản trị viên vào Quản trị tài khoản. \\
+\hline
+4 & Tài khoản không còn hoạt động & Hệ thống xóa phiên cũ nếu có, từ chối đăng nhập và thông báo tài khoản bị vô hiệu hóa. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Dashboard}
+
+\paragraph{a) Giao diện}
+
+\uiscreenshot{figures/ui/dashboard.png}{Màn hình Dashboard}
+
+\paragraph{b) Mô tả các đối tượng trên màn hình}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|L{2.2cm}|L{2.8cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Tên} & \textbf{Kiểu} & \textbf{Ràng buộc} & \textbf{Chức năng} \\
+\hline
+1 & Sidebar & Menu & Cố định sau đăng nhập & Điều hướng đến các phân hệ chính của giáo viên. \\
+\hline
+2 & Thẻ học sinh đang học & Card/Label & Read-only & Hiển thị số học sinh có trạng thái đang học. \\
+\hline
+3 & Thẻ lớp đang mở & Card/Label & Read-only & Hiển thị số lớp đang hoạt động. \\
+\hline
+4 & Thẻ tổng công nợ & Card/Label & Read-only & Hiển thị tổng số tiền học sinh còn nợ. \\
+\hline
+5 & Thẻ doanh thu tháng & Card/Label & Read-only & Hiển thị doanh thu tháng hiện tại. \\
+\hline
+6 & Học sinh nợ nhiều nhất & List/Table & Read-only & Hiển thị nhóm học sinh cần ưu tiên nhắc thanh toán. \\
+\hline
+7 & Lớp học đang mở & Card list & Read-only & Hiển thị các lớp đang vận hành, lịch học và số học sinh. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{c) Danh sách biến cố và xử lý}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{5.1cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Biến cố} & \textbf{Xử lý} \\
+\hline
+1 & Mở Dashboard & Hệ thống gọi báo cáo tổng quan và tải dữ liệu lớp/học sinh liên quan. \\
+\hline
+2 & Chọn một lớp trong danh sách lớp đang mở & Hệ thống điều hướng đến màn hình Chi tiết lớp học tương ứng. \\
+\hline
+3 & Chọn một học sinh trong danh sách công nợ & Hệ thống điều hướng đến màn hình Chi tiết học sinh để giáo viên đối chiếu giao dịch. \\
+\hline
+4 & Dữ liệu tổng quan không tải được & Hệ thống hiển thị thông báo lỗi và giữ bố cục màn hình để người dùng tải lại. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Quản lý học sinh}
+
+\paragraph{a) Giao diện}
+
+\uiscreenshot{figures/ui/students.png}{Màn hình Quản lý học sinh}
+
+\paragraph{b) Mô tả các đối tượng trên màn hình}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|L{2.2cm}|L{2.8cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Tên} & \textbf{Kiểu} & \textbf{Ràng buộc} & \textbf{Chức năng} \\
+\hline
+1 & Ô tìm kiếm & Textbox & Cho phép rỗng & Tìm học sinh theo họ tên, Codeforces handle, Discord hoặc thông tin liên quan. \\
+\hline
+2 & Bộ lọc trạng thái & Button group & Đang học, chờ lưu trữ, đã lưu trữ & Lọc học sinh theo trạng thái vòng đời. \\
+\hline
+3 & Nút thêm học sinh & Button & Quyền giáo viên & Mở modal tạo hồ sơ học sinh mới. \\
+\hline
+4 & Bảng học sinh & DataGrid & Read-only & Hiển thị họ tên, lớp, số dư, Codeforces, Discord và trạng thái. \\
+\hline
+5 & Checkbox chọn nhiều & Checkbox & Chỉ chọn học sinh đang học & Chọn nhiều học sinh để gửi tin nhắn, chuyển lớp hoặc cho nghỉ hàng loạt. \\
+\hline
+6 & Menu thao tác từng dòng & Icon button/Menu & Theo trạng thái học sinh & Xem chi tiết, sửa thông tin, chuyển lớp, cho nghỉ, khôi phục hoặc copy link authorize Discord. \\
+\hline
+7 & Modal gửi tin nhắn & Modal/Textarea & Cần học sinh đã authorize Discord & Gửi Discord DM cho một hoặc nhiều học sinh. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{c) Danh sách biến cố và xử lý}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{5.1cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Biến cố} & \textbf{Xử lý} \\
+\hline
+1 & Nhập từ khóa tìm kiếm hoặc đổi trạng thái lọc & Hệ thống lọc lại danh sách học sinh trên giao diện. \\
+\hline
+2 & Nhấn thêm học sinh và lưu biểu mẫu & Hệ thống kiểm tra họ tên, lớp ghi danh và các trường tùy chọn, sau đó tạo học sinh mới. \\
+\hline
+3 & Nhấn chuyển lớp & Hệ thống mở modal chọn lớp mới, lưu lịch sử ghi danh và cập nhật lớp hiện tại của học sinh. \\
+\hline
+4 & Nhấn cho nghỉ học & Hệ thống yêu cầu xác nhận, chuyển học sinh sang trạng thái chờ lưu trữ để xử lý công nợ. \\
+\hline
+5 & Nhấn khôi phục học sinh & Hệ thống yêu cầu chọn lớp đang hoạt động và chuyển học sinh về trạng thái đang học. \\
+\hline
+6 & Copy link authorize Discord & Hệ thống tạo URL OAuth cho học sinh và copy vào clipboard hoặc hiển thị link nếu trình duyệt không cho phép copy. \\
+\hline
+7 & Gửi tin nhắn Discord & Hệ thống gửi DM qua Discord, sau đó hiển thị số lượng gửi thành công và lỗi nếu có. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Chi tiết học sinh}
+
+\paragraph{a) Giao diện}
+
+\uiscreenshot{figures/ui/student-detail.png}{Màn hình Chi tiết học sinh}
+
+\paragraph{b) Mô tả các đối tượng trên màn hình}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|L{2.2cm}|L{2.8cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Tên} & \textbf{Kiểu} & \textbf{Ràng buộc} & \textbf{Chức năng} \\
+\hline
+1 & Khối hồ sơ học sinh & Card/Label & Read-only & Hiển thị họ tên, trạng thái, lớp, ngày tạo, Codeforces và Discord. \\
+\hline
+2 & Thẻ số dư & Card/Label & Read-only & Hiển thị số dư hiện tại của học sinh. \\
+\hline
+3 & Tiến độ chuyên đề & Table/Card & Read-only & Hiển thị số bài đã giải, tổng bài, Gym liên quan và lần đồng bộ gần nhất. \\
+\hline
+4 & Tab giao dịch & Tab/Table & Read-only & Hiển thị lịch sử thu tiền, hoàn tiền và ghi chú giao dịch. \\
+\hline
+5 & Tab khoản phí & Tab/Table & Read-only & Hiển thị phí phát sinh theo buổi học và trạng thái thanh toán/liên quan. \\
+\hline
+6 & Nút quay lại & Button & Không & Trở về danh sách học sinh. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{c) Danh sách biến cố và xử lý}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{5.1cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Biến cố} & \textbf{Xử lý} \\
+\hline
+1 & Mở màn hình chi tiết học sinh & Hệ thống tải hồ sơ, số dư, tiến độ học tập, giao dịch và khoản phí của học sinh. \\
+\hline
+2 & Chuyển giữa tab giao dịch và khoản phí & Giao diện hiển thị nhóm dữ liệu tương ứng mà không rời khỏi màn hình. \\
+\hline
+3 & Nhấn tải thêm khoản phí & Hệ thống lấy thêm dữ liệu phân trang và nối vào bảng hiện tại. \\
+\hline
+4 & Học sinh chưa có dữ liệu Codeforces & Hệ thống hiển thị trạng thái rỗng trong khối tiến độ chuyên đề. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Quản lý lớp học}
+
+\paragraph{a) Giao diện}
+
+\uiscreenshot{figures/ui/classes.png}{Màn hình Quản lý lớp học}
+
+\paragraph{b) Mô tả các đối tượng trên màn hình}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|L{2.2cm}|L{2.8cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Tên} & \textbf{Kiểu} & \textbf{Ràng buộc} & \textbf{Chức năng} \\
+\hline
+1 & Nút thêm lớp & Button & Quyền giáo viên & Mở modal tạo lớp học mới. \\
+\hline
+2 & Danh sách lớp đang mở & Card list & Read-only & Hiển thị lớp đang hoạt động, học phí, số học sinh, lịch học và Discord guild. \\
+\hline
+3 & Danh sách lớp đã đóng & Card list & Chỉ hiện khi có dữ liệu & Hiển thị các lớp đã lưu trữ/kết thúc. \\
+\hline
+4 & Nút sửa lớp & Icon button & Không & Mở modal cập nhật tên lớp, học phí và lịch học. \\
+\hline
+5 & Nút gửi thông báo & Button & Lớp đã gắn Discord channel & Mở modal nhập nội dung thông báo gửi vào channel của lớp. \\
+\hline
+6 & Nút đóng lớp & Button & Lớp đang mở & Chuyển lớp sang trạng thái đã đóng sau khi xác nhận. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{c) Danh sách biến cố và xử lý}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{5.1cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Biến cố} & \textbf{Xử lý} \\
+\hline
+1 & Nhấn thêm lớp & Hệ thống mở modal nhập tên lớp, học phí mỗi buổi và lịch học định kỳ. \\
+\hline
+2 & Lưu lớp học & Hệ thống kiểm tra dữ liệu, tạo lớp và tải lại danh sách lớp. \\
+\hline
+3 & Sửa lịch học của lớp & Hệ thống cho phép thêm/xóa dòng lịch, chọn thứ, giờ bắt đầu và giờ kết thúc. \\
+\hline
+4 & Gửi thông báo lớp & Hệ thống kiểm tra lớp đã có Discord channel, gửi tin nhắn và hiển thị kết quả. \\
+\hline
+5 & Đóng lớp & Hệ thống yêu cầu xác nhận, chuyển lớp sang danh sách đã đóng nếu thao tác hợp lệ. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Chi tiết lớp học}
+
+\paragraph{a) Giao diện}
+
+\uiscreenshot{figures/ui/class-detail.png}{Màn hình Chi tiết lớp học}
+
+\paragraph{b) Mô tả các đối tượng trên màn hình}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|L{2.2cm}|L{2.8cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Tên} & \textbf{Kiểu} & \textbf{Ràng buộc} & \textbf{Chức năng} \\
+\hline
+1 & Thông tin lớp & Card/Label & Read-only & Hiển thị tên lớp, học phí, số học sinh, trạng thái và Discord guild. \\
+\hline
+2 & Lịch học & List & Read-only & Hiển thị các buổi học định kỳ theo thứ và khung giờ. \\
+\hline
+3 & Khối Discord & Card/Modal & Cần server Discord khả dụng & Gắn/gỡ Discord guild, chọn notification channel và voice channel cho lớp. \\
+\hline
+4 & Khối Codeforces Gym & Card/List & Cần Gym đã đồng bộ & Gắn Gym vào lớp, gỡ Gym hoặc xem standing. \\
+\hline
+5 & Danh sách học sinh & List/Table & Read-only & Hiển thị học sinh đang học trong lớp và trạng thái authorize Discord. \\
+\hline
+6 & Modal chọn Gym & Modal/Search/Radio & Chọn Gym chưa bị gắn trùng & Tìm Gym theo ID/tên contest và gắn vào lớp. \\
+\hline
+7 & Modal chọn Discord server & Modal/Search/Select & Chọn server và channel hợp lệ & Gắn Discord server/channel vào lớp hoặc gỡ liên kết hiện tại. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{c) Danh sách biến cố và xử lý}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{5.1cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Biến cố} & \textbf{Xử lý} \\
+\hline
+1 & Mở chi tiết lớp & Hệ thống tải thông tin lớp, lịch học, học sinh, Discord binding và các Gym đã gắn. \\
+\hline
+2 & Nhấn thêm Gym & Hệ thống mở modal, tải danh sách Gym đã đồng bộ nhưng chưa gắn lớp và cho phép tìm kiếm. \\
+\hline
+3 & Nhấn xem standing & Hệ thống điều hướng đến màn hình Bảng xếp hạng Codeforces Gym. \\
+\hline
+4 & Nhấn gắn Discord & Hệ thống tải danh sách server Discord, text channel và voice channel, sau đó lưu liên kết được chọn. \\
+\hline
+5 & Nhấn gỡ Gym hoặc gỡ Discord & Hệ thống yêu cầu xác nhận, thực hiện thao tác và tải lại dữ liệu lớp. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Quản lý buổi học}
+
+\paragraph{a) Giao diện}
+
+\uiscreenshot{figures/ui/sessions.png}{Màn hình Quản lý buổi học}
+
+\paragraph{b) Mô tả các đối tượng trên màn hình}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|L{2.2cm}|L{2.8cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Tên} & \textbf{Kiểu} & \textbf{Ràng buộc} & \textbf{Chức năng} \\
+\hline
+1 & Nút tạo buổi học & Button & Có lớp đang hoạt động & Mở modal tạo buổi học thủ công. \\
+\hline
+2 & Bộ lọc trạng thái & Button group & Theo trạng thái buổi học & Lọc buổi học theo nhóm trạng thái. \\
+\hline
+3 & Bộ lọc ngày & Date picker & Cho phép rỗng & Lọc buổi học theo ngày cụ thể. \\
+\hline
+4 & Công tắc xem tất cả & Toggle/Button & Không & Chuyển giữa danh sách gần đây và toàn bộ buổi học. \\
+\hline
+5 & Danh sách buổi học & DataGrid/Card list & Read-only & Hiển thị lớp, ngày học, giờ học, trạng thái và thông tin điểm danh. \\
+\hline
+6 & Nút hủy buổi học & Button & Buổi học chưa bị hủy & Hủy buổi học sau khi xác nhận. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{c) Danh sách biến cố và xử lý}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{5.1cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Biến cố} & \textbf{Xử lý} \\
+\hline
+1 & Thay đổi bộ lọc trạng thái hoặc ngày học & Hệ thống lọc lại danh sách buổi học theo điều kiện đang chọn. \\
+\hline
+2 & Nhấn tạo buổi học & Hệ thống mở modal chọn lớp, ngày học, giờ bắt đầu, giờ kết thúc và ghi chú. \\
+\hline
+3 & Lưu buổi học thủ công & Hệ thống kiểm tra lớp hợp lệ, tạo buổi học và khởi tạo danh sách điểm danh. \\
+\hline
+4 & Nhấn vào một buổi học & Hệ thống điều hướng đến màn hình Chi tiết buổi học. \\
+\hline
+5 & Hủy buổi học & Hệ thống yêu cầu xác nhận, cập nhật trạng thái hủy và xử lý các dữ liệu liên quan. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Chi tiết buổi học}
+
+\paragraph{a) Giao diện}
+
+\uiscreenshot{figures/ui/session-detail.png}{Màn hình Chi tiết buổi học}
+
+\paragraph{b) Mô tả các đối tượng trên màn hình}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|L{2.2cm}|L{2.8cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Tên} & \textbf{Kiểu} & \textbf{Ràng buộc} & \textbf{Chức năng} \\
+\hline
+1 & Thông tin buổi học & Card/Label & Read-only & Hiển thị lớp, ngày học, giờ học, trạng thái và ghi chú. \\
+\hline
+2 & Bảng điểm danh & Table/Form & Chỉ học sinh thuộc lớp & Cập nhật trạng thái điểm danh của từng học sinh. \\
+\hline
+3 & Trạng thái điểm danh & Select & Có mặt, vắng có phép, vắng không phép & Chọn trạng thái tham gia buổi học. \\
+\hline
+4 & Ghi chú điểm danh & Textbox & Cho phép rỗng & Nhập ghi chú riêng cho từng học sinh. \\
+\hline
+5 & Nút lưu & Button & Có thay đổi dữ liệu & Lưu các thay đổi điểm danh. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{c) Danh sách biến cố và xử lý}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{5.1cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Biến cố} & \textbf{Xử lý} \\
+\hline
+1 & Mở chi tiết buổi học & Hệ thống tải danh sách học sinh và trạng thái điểm danh hiện tại. \\
+\hline
+2 & Thay đổi trạng thái hoặc ghi chú & Giao diện ghi nhận thay đổi tạm thời trong bảng điểm danh. \\
+\hline
+3 & Nhấn lưu & Hệ thống cập nhật attendance, đồng thời cập nhật khoản phí liên quan theo quy tắc nghiệp vụ. \\
+\hline
+4 & Buổi học không còn cho phép chỉnh sửa & Hệ thống giới hạn thao tác và hiển thị trạng thái hiện tại của buổi học. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Tài chính và báo cáo tài chính}
+
+\paragraph{a) Giao diện}
+
+\uiscreenshot{figures/ui/transactions.png}{Màn hình Tài chính}
+
+\uiscreenshot{figures/ui/finance-report.png}{Màn hình Báo cáo tài chính}
+
+\paragraph{b) Mô tả các đối tượng trên màn hình}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|L{2.2cm}|L{2.8cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Tên} & \textbf{Kiểu} & \textbf{Ràng buộc} & \textbf{Chức năng} \\
+\hline
+1 & Tab Giao dịch & Tab & Mặc định & Hiển thị danh sách giao dịch thu tiền/hoàn tiền. \\
+\hline
+2 & Tab Báo cáo & Tab & Không & Hiển thị báo cáo thu chi và công nợ trong cùng phân hệ. \\
+\hline
+3 & Ô tìm kiếm giao dịch & Textbox & Cho phép rỗng & Tìm theo học sinh, mô tả hoặc loại giao dịch. \\
+\hline
+4 & Bộ lọc loại giao dịch & Button group & Tất cả, thu tiền, hoàn tiền & Lọc danh sách giao dịch theo loại. \\
+\hline
+5 & Nút thêm giao dịch & Button & Có học sinh hợp lệ & Mở modal ghi nhận giao dịch mới. \\
+\hline
+6 & Bảng giao dịch & Table & Read-only & Hiển thị học sinh, loại giao dịch, số tiền, ngày ghi nhận và ghi chú. \\
+\hline
+7 & Bộ lọc báo cáo & Date picker/Select/Checkbox & Ngày bắt đầu không lớn hơn ngày kết thúc & Lọc báo cáo theo thời gian, lớp, trạng thái học sinh và tùy chọn tính khoản chưa thu. \\
+\hline
+8 & Thẻ tổng hợp báo cáo & Card/Label & Read-only & Hiển thị tổng thu, hoàn tiền, phí đang hoạt động, doanh thu ròng hoặc doanh thu dự kiến. \\
+\hline
+9 & Bảng học sinh đang nợ & Table & Read-only & Liệt kê học sinh có số dư âm và số tiền cần thu. \\
+\hline
+10 & Nút xuất CSV & Button & Có dữ liệu & Xuất dữ liệu báo cáo ra file CSV. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{c) Danh sách biến cố và xử lý}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{5.1cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Biến cố} & \textbf{Xử lý} \\
+\hline
+1 & Nhấn thêm giao dịch & Hệ thống mở modal chọn học sinh, loại giao dịch, số tiền, ngày ghi nhận và ghi chú. \\
+\hline
+2 & Lưu giao dịch & Hệ thống kiểm tra số tiền lớn hơn 0, ghi nhận giao dịch và cập nhật số dư học sinh. \\
+\hline
+3 & Tìm kiếm hoặc lọc loại giao dịch & Hệ thống cập nhật bảng giao dịch theo điều kiện lọc. \\
+\hline
+4 & Chuyển sang tab Báo cáo & Hệ thống tải báo cáo tài chính theo điều kiện mặc định. \\
+\hline
+5 & Thay đổi khoảng ngày, lớp hoặc trạng thái học sinh & Hệ thống truy vấn lại báo cáo và cập nhật các chỉ số tổng hợp. \\
+\hline
+6 & Nhấn xuất CSV & Hệ thống tạo file CSV từ dữ liệu báo cáo đang hiển thị và tải xuống trình duyệt. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Cài đặt}
+
+\paragraph{a) Giao diện}
+
+\uiscreenshot{figures/ui/settings.png}{Màn hình Cài đặt}
+
+\paragraph{b) Mô tả các đối tượng trên màn hình}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|L{2.2cm}|L{2.8cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Tên} & \textbf{Kiểu} & \textbf{Ràng buộc} & \textbf{Chức năng} \\
+\hline
+1 & Khối hồ sơ & Form & Tên người dùng bắt buộc & Cập nhật username và mật khẩu của giáo viên. \\
+\hline
+2 & Khối Codeforces & Form & Credential hợp lệ nếu muốn đồng bộ Gym & Lưu Codeforces handle, API key và API secret. \\
+\hline
+3 & Khối Discord & Card/Button & Cần cấu hình Discord bot hệ thống & Xác thực tài khoản Discord của giáo viên và mời bot vào server. \\
+\hline
+4 & Danh sách server Discord & List & Read-only & Hiển thị các Discord server đã được hệ thống ghi nhận. \\
+\hline
+5 & Thông báo phản hồi & Alert & Chỉ hiển thị khi có kết quả & Hiển thị kết quả lưu hồ sơ, lưu credential, authorize Discord hoặc thêm bot. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{c) Danh sách biến cố và xử lý}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{5.1cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Biến cố} & \textbf{Xử lý} \\
+\hline
+1 & Lưu hồ sơ & Hệ thống cập nhật thông tin cá nhân và làm mới thông tin phiên đăng nhập. \\
+\hline
+2 & Lưu Codeforces credential & Hệ thống lưu credential để phục vụ đồng bộ Gym và standing. \\
+\hline
+3 & Nhấn xác thực Discord & Hệ thống mở luồng OAuth Discord, nhận callback và cập nhật trạng thái xác thực. \\
+\hline
+4 & Nhấn thêm bot vào server & Hệ thống mở link mời bot, ghi nhận kết quả callback và cập nhật danh sách server Discord. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Quản trị tài khoản}
+
+\paragraph{a) Giao diện}
+
+\uiscreenshot{figures/ui/admin-teachers.png}{Màn hình Quản trị tài khoản}
+
+\paragraph{b) Mô tả các đối tượng trên màn hình}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|L{2.2cm}|L{2.8cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Tên} & \textbf{Kiểu} & \textbf{Ràng buộc} & \textbf{Chức năng} \\
+\hline
+1 & Nút thêm tài khoản & Button & Quyền quản trị viên & Mở modal tạo/cập nhật tài khoản giáo viên. \\
+\hline
+2 & Thẻ Discord bot hệ thống & Card/Badge & Read-only & Hiển thị trạng thái credential Discord bot. \\
+\hline
+3 & Nút cấu hình Discord bot & Button & Quyền quản trị viên & Mở modal nhập bot token, client ID, client secret, quyền bot và redirect URI. \\
+\hline
+4 & Bảng tài khoản & Table & Read-only & Hiển thị username, email, vai trò, trạng thái hoạt động, Codeforces và Discord. \\
+\hline
+5 & Nút bật/tắt tài khoản & Button & Không & Kích hoạt hoặc vô hiệu hóa tài khoản giáo viên. \\
+\hline
+6 & Nút đặt lại mật khẩu & Button & Quyền quản trị viên & Mở modal đặt mật khẩu mới cho tài khoản được chọn. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{c) Danh sách biến cố và xử lý}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{5.1cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Biến cố} & \textbf{Xử lý} \\
+\hline
+1 & Nhấn thêm tài khoản & Hệ thống mở modal nhập username, email, mật khẩu và thông tin liên quan. \\
+\hline
+2 & Lưu tài khoản & Hệ thống kiểm tra dữ liệu, tạo/cập nhật tài khoản và tải lại danh sách. \\
+\hline
+3 & Nhấn bật/tắt tài khoản & Hệ thống cập nhật trạng thái hoạt động của giáo viên. \\
+\hline
+4 & Nhấn đặt lại mật khẩu & Hệ thống mở modal xác nhận và lưu mật khẩu mới nếu hợp lệ. \\
+\hline
+5 & Lưu Discord bot credential & Hệ thống lưu cấu hình bot dùng chung cho OAuth, mời bot và gửi thông báo Discord. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsubsection{Bảng xếp hạng Codeforces Gym}
+
+\paragraph{a) Giao diện}
+
+\uiscreenshot{figures/ui/topic-standing.png}{Màn hình Bảng xếp hạng Codeforces Gym}
+
+\paragraph{b) Mô tả các đối tượng trên màn hình}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|L{2.2cm}|L{2.8cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Tên} & \textbf{Kiểu} & \textbf{Ràng buộc} & \textbf{Chức năng} \\
+\hline
+1 & Tiêu đề Gym & Label & Read-only & Hiển thị tên Gym, lớp liên kết và thông tin đồng bộ. \\
+\hline
+2 & Nút tải lại & Button & Không & Tải lại dữ liệu standing từ hệ thống. \\
+\hline
+3 & Nút mở Codeforces & Button/Link & Có Gym ID hợp lệ & Mở trang Codeforces Gym ở tab mới. \\
+\hline
+4 & Ma trận standing & Table & Read-only & Hiển thị học sinh theo hàng, bài tập theo cột và kết quả nộp bài. \\
+\hline
+5 & Ký hiệu kết quả & Badge/Cell style & Read-only & Phân biệt bài đã giải, chưa giải và dữ liệu chưa có. \\
+\hline
+6 & Nút quay lại lớp & Button & Không & Quay về màn hình Chi tiết lớp học. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\paragraph{c) Danh sách biến cố và xử lý}
+
+\begin{table}[H]
+\centering
+\tablesetup
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{5.1cm}|Y|}
+\hline
+\textbf{STT} & \textbf{Biến cố} & \textbf{Xử lý} \\
+\hline
+1 & Mở màn hình standing & Hệ thống tải thông tin Gym, danh sách bài tập, danh sách học sinh và kết quả nộp bài. \\
+\hline
+2 & Nhấn tải lại & Hệ thống gọi lại dữ liệu standing hiện có và cập nhật ma trận. \\
+\hline
+3 & Nhấn mở Codeforces & Hệ thống mở trang Codeforces Gym tương ứng trong tab mới. \\
+\hline
+4 & Không có học sinh hoặc dữ liệu standing & Hệ thống hiển thị thông báo dữ liệu rỗng thay cho ma trận. \\
+\hline
+\end{tabularx}
+\end{table}
+
+\subsection{Sơ đồ điều hướng giao diện}
+
+\begin{center}
+\begin{tikzpicture}[
+    node distance=1.15cm and 1.2cm,
+    screen/.style={rectangle, draw=uitblue, rounded corners=2pt, align=center, minimum width=3.1cm, minimum height=0.85cm, fill=uitlightblue},
+    adminscreen/.style={rectangle, draw=black!70, rounded corners=2pt, align=center, minimum width=3.1cm, minimum height=0.85cm, fill=white},
+    arrow/.style={-Stealth, semithick}
+]
+\node[screen] (login) {Đăng nhập};
+\node[screen, below left=of login] (dashboard) {Dashboard};
+\node[adminscreen, below right=of login] (admin) {Quản trị\\tài khoản};
+
+\node[screen, below=of dashboard, xshift=-4.1cm] (students) {Quản lý\\học sinh};
+\node[screen, below=of dashboard, xshift=-1.35cm] (classes) {Quản lý\\lớp học};
+\node[screen, below=of dashboard, xshift=1.35cm] (sessions) {Quản lý\\buổi học};
+\node[screen, below=of dashboard, xshift=4.1cm] (finance) {Tài chính};
+\node[screen, below=of classes, xshift=0cm] (settings) {Cài đặt};
+
+\node[screen, below=of students] (studentdetail) {Chi tiết\\học sinh};
+\node[screen, below=of classes] (classdetail) {Chi tiết\\lớp học};
+\node[screen, below=of sessions] (sessiondetail) {Chi tiết\\buổi học};
+\node[screen, below=of finance] (report) {Báo cáo\\tài chính};
+\node[screen, below=of classdetail] (standing) {Standing\\Codeforces Gym};
+
+\draw[arrow] (login) -- (dashboard);
+\draw[arrow] (login) -- (admin);
+\draw[arrow] (dashboard) -- (students);
+\draw[arrow] (dashboard) -- (classes);
+\draw[arrow] (dashboard) -- (sessions);
+\draw[arrow] (dashboard) -- (finance);
+\draw[arrow] (dashboard) -- (settings);
+\draw[arrow] (students) -- (studentdetail);
+\draw[arrow] (classes) -- (classdetail);
+\draw[arrow] (sessions) -- (sessiondetail);
+\draw[arrow] (finance) -- (report);
+\draw[arrow] (classdetail) -- (standing);
+\end{tikzpicture}
+\end{center}
